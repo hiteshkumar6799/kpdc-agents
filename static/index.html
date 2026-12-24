@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KPDC Supply Desk · a team of AI agents (fictional)</title>
+<style>
+  :root { --navy:#12233d; --navy2:#1f3a5f; --ink:#152033; --mute:#5d6b7e; --soft:#8493a6; --line:#e3e8ef; --bg:#f5f7fa; --card:#fff;
+          --amber:#f2a900; --amber-d:#b97f00; --amber-t:#fff6dc; --ok:#12805c; --ok-t:#e4f6ee; --bad:#c0392b; --bad-t:#fdecea; --blue:#2b6cb0; --blue-t:#e9f1fb;
+          --r:16px; --shadow:0 1px 2px rgba(18,35,61,.06), 0 10px 30px rgba(18,35,61,.08); }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; overflow-x:clip; }
+  body { margin:0; font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 24px; }
+  button, input, select { font:inherit; color:inherit; }
+  :focus-visible { outline:3px solid rgba(242,169,0,.6); outline-offset:2px; border-radius:8px; }
+  svg { flex:none; }
+
+  /* top bar */
+  .top { background:var(--navy); color:#fff; }
+  .top .wrap { display:flex; align-items:center; justify-content:space-between; gap:16px; height:64px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:750; font-size:19px; letter-spacing:.2px; }
+  .brand .mark { width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,var(--amber),#ffcf4d); display:grid; place-items:center; color:var(--navy); }
+  .brand small { font-weight:500; font-size:12.5px; color:#a9b8cc; margin-left:2px; }
+  .badge { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; font-size:12.5px; font-weight:600; background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.2); color:#dbe4f0; max-width:60vw; }
+  .badge i { width:8px; height:8px; border-radius:50%; background:#9fb0c5; }
+  .badge.real { background:var(--amber); border-color:var(--amber); color:#2b2100; }
+  .badge.real i { background:#2b2100; }
+  .badge { min-width:0; } .badge span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .brand { flex:none; }
+
+  /* hero and search */
+  .hero { background:radial-gradient(1200px 400px at 85% -10%, rgba(242,169,0,.22), transparent 60%), linear-gradient(160deg,var(--navy) 0%,var(--navy2) 100%); color:#fff; padding:44px 0 96px; }
+  .hero h1 { margin:0; font-size:clamp(28px,4.2vw,44px); line-height:1.12; letter-spacing:-.6px; max-width:16ch; }
+  .hero h1 em { font-style:normal; color:var(--amber); }
+  .hero p { margin:14px 0 0; color:#c4d0e0; font-size:16.5px; max-width:56ch; }
+  .search { background:var(--card); border-radius:20px; box-shadow:0 20px 50px rgba(18,35,61,.18); padding:18px; margin-top:-64px; position:relative; }
+  .fields { display:grid; grid-template-columns:1.4fr 1fr .9fr 1.1fr auto; gap:10px; align-items:end; }
+  .f label { display:block; font-size:11px; font-weight:700; letter-spacing:.7px; text-transform:uppercase; color:var(--soft); margin:0 0 5px 2px; }
+  .f select, .f input { width:100%; height:46px; padding:0 12px; border:1.5px solid var(--line); border-radius:12px; background:#fff; font-weight:600; }
+  .f select:hover, .f input:hover { border-color:#c8d2de; }
+  .money { position:relative; } .money span { position:absolute; left:12px; top:12px; color:var(--soft); font-weight:700; } .money input { padding-left:38px; }
+  .swap { height:46px; width:34px; border:0; background:none; color:var(--soft); cursor:pointer; border-radius:10px; display:grid; place-items:center; }
+  .swap:hover { background:var(--bg); color:var(--navy2); }
+  .cta { height:46px; padding:0 22px; border:0; border-radius:12px; background:var(--amber); color:#2b2100; font-weight:750; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:8px; transition:transform .08s, box-shadow .2s; box-shadow:0 6px 16px rgba(242,169,0,.35); }
+  .cta:hover { box-shadow:0 8px 22px rgba(242,169,0,.5); } .cta:active { transform:translateY(1px); } .cta:disabled { opacity:.7; cursor:wait; box-shadow:none; }
+  .under { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; font-size:13px; color:var(--mute); }
+  .chip { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:600; cursor:pointer; color:var(--navy2); }
+  .chip:hover { border-color:var(--amber); background:var(--amber-t); }
+  .codebox { margin-left:auto; display:flex; align-items:center; gap:8px; }
+  .codebox input { height:34px; width:170px; padding:0 10px; border:1.5px solid var(--line); border-radius:10px; }
+  .hidden { display:none !important; }
+
+  /* layout */
+  main { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:24px; padding:28px 0 48px; align-items:start; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); }
+  .pad { padding:20px 22px; }
+  h2 { margin:0; font-size:16px; letter-spacing:-.1px; }
+  .eyebrow { font-size:11px; font-weight:750; letter-spacing:.9px; text-transform:uppercase; color:var(--soft); }
+  .note { background:var(--amber-t); border:1px solid #f3dc9a; color:#5b4300; border-radius:12px; padding:10px 14px; font-size:13.5px; margin-bottom:16px; }
+  .error { background:var(--bad-t); border:1px solid #f3c4be; color:#8a241a; border-radius:12px; padding:12px 14px; font-size:14px; }
+
+  /* empty state */
+  .empty { text-align:center; padding:44px 24px 36px; }
+  .empty h2 { font-size:20px; } .empty p { color:var(--mute); margin:6px auto 0; max-width:46ch; }
+  .trio { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:26px; text-align:left; }
+  .trio div { border:1px solid var(--line); border-radius:14px; padding:16px; background:linear-gradient(180deg,#fff,#fafbfd); }
+  .trio b { display:block; margin:10px 0 2px; } .trio span { color:var(--mute); font-size:13.5px; }
+  .ico { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; background:var(--blue-t); color:var(--blue); }
+  .ico.g { background:var(--ok-t); color:var(--ok); } .ico.a { background:var(--amber-t); color:var(--amber-d); }
+
+  /* loading */
+  .sk { border-radius:10px; background:linear-gradient(90deg,#eef1f5 25%,#f7f9fb 37%,#eef1f5 63%); background-size:400% 100%; animation:sh 1.3s ease infinite; }
+  @keyframes sh { 0% { background-position:100% 0; } 100% { background-position:0 0; } }
+  .working { display:flex; align-items:center; gap:10px; font-weight:650; margin-bottom:16px; }
+  .spin { width:16px; height:16px; border:2.5px solid rgba(18,35,61,.18); border-top-color:var(--navy2); border-radius:50%; animation:s .8s linear infinite; }
+  @keyframes s { to { transform:rotate(360deg); } }
+
+  /* itinerary */
+  .route { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:20px 22px; border-bottom:1px solid var(--line); }
+  .route .cities { font-size:22px; font-weight:780; letter-spacing:-.3px; display:flex; align-items:center; gap:10px; }
+  .route .cities svg { color:var(--amber-d); }
+  .meta { display:flex; flex-wrap:wrap; gap:8px; flex-basis:100%; }
+  .pill { display:inline-flex; align-items:center; gap:6px; background:var(--bg); border-radius:999px; padding:5px 11px; font-size:12.5px; font-weight:600; color:var(--mute); }
+  .status { display:flex; gap:12px; align-items:flex-start; margin:18px 22px 0; padding:13px 15px; border-radius:13px; font-size:14.5px; }
+  .status b { display:block; } .status.good { background:var(--ok-t); color:#0b5a40; } .status.warn { background:var(--amber-t); color:#5b4300; } .status.fail { background:var(--bad-t); color:#8a241a; }
+  .legs { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:18px 22px 4px; }
+  .leg { border:1px solid var(--line); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:10px; }
+  .leg header { display:flex; align-items:center; gap:10px; } .leg header b { font-size:15.5px; display:block; line-height:1.3; } .leg header small { color:var(--mute); }
+  .facts { display:flex; flex-wrap:wrap; gap:6px; }
+  .tag { font-size:12px; font-weight:650; padding:3px 9px; border-radius:8px; background:var(--bg); color:var(--mute); font-variant-numeric:tabular-nums; }
+  .quote { font-size:13px; color:var(--mute); font-style:italic; }
+  .stars { color:var(--amber); letter-spacing:1px; } .stars i { color:#d9dfe7; font-style:normal; }
+  .sum { margin-top:auto; padding-top:10px; border-top:1px dashed var(--line); display:flex; justify-content:space-between; align-items:baseline; font-size:13px; color:var(--mute); }
+  .sum b { color:var(--ink); font-size:15.5px; font-variant-numeric:tabular-nums; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:14px 22px 22px; }
+  .box { border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .rowp { display:flex; justify-content:space-between; font-size:14px; padding:4px 0; color:var(--mute); font-variant-numeric:tabular-nums; }
+  .rowp.total { color:var(--ink); font-weight:780; font-size:18px; border-top:1px solid var(--line); margin-top:8px; padding-top:10px; }
+  .bar { height:8px; border-radius:99px; background:#edf0f4; overflow:hidden; margin:12px 0 6px; } .bar i { display:block; height:100%; border-radius:99px; background:var(--ok); transition:width .6s ease; } .bar.over i { background:var(--bad); }
+  .barnote { font-size:12.5px; font-weight:650; color:var(--ok); } .bar.over + .barnote { color:var(--bad); }
+  ul.checks { list-style:none; margin:10px 0 0; padding:0; display:grid; gap:8px; }
+  ul.checks li { display:flex; gap:10px; align-items:flex-start; font-size:13.5px; }
+  ul.checks .dot { width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--ok-t); color:var(--ok); font-weight:800; font-size:13px; flex:none; }
+  ul.checks li.no .dot { background:var(--bad-t); color:var(--bad); } ul.checks li.no { color:#8a241a; }
+  .said { margin:0 22px 18px; padding:12px 14px; border-left:3px solid var(--amber); background:#fafbfd; border-radius:0 12px 12px 0; font-size:14px; }
+  .said .eyebrow { display:block; margin-bottom:2px; }
+
+  /* approval */
+  .gate { border-top:1px solid var(--line); padding:18px 22px 22px; background:linear-gradient(180deg,#fbfcfe,#fff); border-radius:0 0 var(--r) var(--r); }
+  .gate p { margin:4px 0 14px; color:var(--mute); font-size:14px; }
+  .btns { display:flex; flex-wrap:wrap; gap:10px; }
+  .btn { height:44px; padding:0 18px; border-radius:12px; font-weight:700; cursor:pointer; border:1.5px solid var(--line); background:#fff; color:var(--navy2); }
+  .btn:hover { border-color:#c8d2de; } .btn.go { background:var(--ok); border-color:var(--ok); color:#fff; box-shadow:0 6px 16px rgba(18,128,92,.25); } .btn.go:hover { filter:brightness(1.05); }
+  ul.log { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:8px; }
+  ul.log li { font-size:13.5px; padding:10px 12px; border-radius:11px; background:var(--bg); } ul.log li.yes { background:var(--ok-t); color:#0b5a40; font-weight:600; } ul.log li.no { background:var(--bad-t); color:#8a241a; }
+  .nobook { margin:0; padding:16px 22px 20px; border-top:1px solid var(--line); color:var(--mute); font-size:14px; }
+
+  /* agent activity */
+  .side-head { display:flex; align-items:center; justify-content:space-between; padding:18px 20px 12px; }
+  .request { margin:0 20px 12px; font-size:12.5px; color:var(--mute); background:var(--bg); border-radius:10px; padding:9px 11px; }
+  ol.steps { list-style:none; margin:0; padding:4px 20px 6px; }
+  ol.steps li { position:relative; padding:0 0 16px 36px; opacity:0; transform:translateY(6px); transition:opacity .35s, transform .35s; }
+  ol.steps li.show { opacity:1; transform:none; }
+  ol.steps li::before { content:attr(data-n); position:absolute; left:0; top:0; width:24px; height:24px; border-radius:50%; background:var(--navy2); color:#fff; font-size:12px; font-weight:750; display:grid; place-items:center; }
+  ol.steps li::after { content:""; position:absolute; left:11px; top:27px; bottom:3px; width:2px; background:var(--line); }
+  ol.steps li:last-child::after { display:none; }
+  ol.steps li.final::before { background:var(--amber); color:#2b2100; } ol.steps li.err::before { background:var(--bad); }
+  .tl { font-size:13px; margin:1px 0; } .tl .k { display:inline-block; width:58px; font-size:10px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; color:var(--soft); }
+  code { font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace; background:#eef1f5; padding:1px 6px; border-radius:6px; word-break:break-word; }
+  .tl.bad code { background:var(--bad-t); color:var(--bad); }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:12px 20px; border-top:1px solid var(--line); }
+  .stat { text-align:center; } .stat b { display:block; font-size:20px; font-variant-numeric:tabular-nums; } .stat span { font-size:11px; color:var(--soft); font-weight:700; letter-spacing:.5px; text-transform:uppercase; }
+  .sent { padding:0 20px 18px; font-size:12px; color:var(--mute); }
+  .idle { padding:6px 20px 22px; color:var(--mute); font-size:14px; }
+
+  footer { border-top:1px solid var(--line); background:#fff; padding:22px 0 30px; color:var(--mute); font-size:13px; }
+  footer .wrap { display:flex; flex-wrap:wrap; gap:8px 24px; justify-content:space-between; }
+
+  @media (max-width:1060px) { .fields { grid-template-columns:1fr 1fr; } .fields .cta { grid-column:1 / -1; justify-content:center; } main { grid-template-columns:1fr; } }
+  @media (max-width:640px) { .wrap { padding:0 16px; } .hero { padding:30px 0 88px; } .fields { grid-template-columns:1fr 1fr; } .swap { display:none; } .legs, .grid2, .trio { grid-template-columns:1fr; } .brand small { display:none; } .badge { max-width:52vw; } .codebox { margin-left:0; width:100%; } .codebox input { flex:1; } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+
+  /* the team */
+  .agent { margin:0 20px 12px; border:1px solid var(--line); border-radius:13px; overflow:hidden; opacity:0; transform:translateY(6px); transition:opacity .35s, transform .35s; }
+  .agent.show { opacity:1; transform:none; }
+  .agent > header { display:flex; align-items:center; gap:10px; padding:10px 12px; background:#fafbfd; }
+  .agent .who { width:28px; height:28px; border-radius:9px; display:grid; place-items:center; font-weight:800; font-size:13px; background:var(--navy2); color:#fff; flex:none; }
+  .agent.sup .who { background:var(--amber); color:#2b2100; } .agent.down .who { background:var(--bad); }
+  .agent header b { display:block; font-size:14px; text-transform:capitalize; } .agent header small { color:var(--mute); font-size:12px; }
+  .agent .n { margin-left:auto; font-size:11.5px; color:var(--mute); text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .agent details { border-top:1px solid var(--line); padding:8px 12px 10px; } .agent summary { cursor:pointer; font-size:12.5px; font-weight:650; color:var(--navy2); }
+  .agent .tl { margin-top:6px; } .agent .down-note { padding:8px 12px; background:var(--bad-t); color:#8a241a; font-size:12.5px; border-top:1px solid #f3c4be; }
+  .flow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:22px; justify-content:center; font-size:12.5px; font-weight:700; color:var(--navy2); }
+  .flow span { border:1.5px solid var(--line); border-radius:10px; padding:6px 10px; background:#fff; } .flow span.code { border-style:dashed; color:var(--ok); } .flow i { color:var(--soft); font-style:normal; }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div class="brand"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>KPDC Supply Desk <small>a team of AI agents</small></div>
+  <div id="badge" class="badge" title="Which model runs the agents"><i></i><span>Model: loading ...</span></div>
+</div></div>
+
+<section class="hero"><div class="wrap">
+  <h1>A transformer fails. <em>A team of agents</em> finds the replacement.</h1>
+  <p>A supervisor hands the work to three specialists, code checks the plan against the records, and nothing is reserved or ordered until a person approves.</p>
+</div></section>
+
+<div class="wrap">
+  <form id="form" class="search" autocomplete="off">
+    <div class="fields">
+      <div class="f"><label for="substation">Substation with the fault</label><select id="substation"></select></div>
+      <div class="f"><label for="mva">Rating lost</label><select id="mva"></select></div>
+      <div class="f"><label for="days">Restore within (days)</label><input id="days" type="number" min="1" max="120" value="30" required></div>
+      <div class="f"><label for="budget">Budget</label><div class="money"><span>Rs</span><input id="budget" type="number" min="1" max="1000" step="1" value="120" required style="padding-right:52px"><span style="left:auto;right:12px">lakh</span></div></div>
+      <button id="go" class="cta" type="submit">Find a replacement</button>
+    </div>
+    <div class="under">
+      <span>Try:</span>
+      <button class="chip" type="button" data-t="Hosur,16,30,120">Hosur, 16 MVA: a spare in stock</button>
+      <button class="chip" type="button" data-t="Hyderabad,16,30,120">Hyderabad, 16 MVA: a supplier order</button>
+      <button class="chip" type="button" data-t="Hosur,16,2,120">Only 2 days: nothing fits</button>
+      <label id="codebox" class="codebox hidden"><span>Access code</span><input id="code" type="password" autocomplete="off" placeholder="from the owner"></label>
+    </div>
+  </form>
+</div>
+
+<div class="wrap"><main>
+  <section>
+    <div id="note" class="note hidden"></div>
+    <div id="error" class="error hidden"></div>
+
+    <div id="empty" class="card empty">
+      <h2>Report a failed transformer</h2>
+      <p>Choose the substation, the rating, the deadline and the budget above. The team plans the replacement and shows which agent did what.</p>
+      <div class="trio">
+        <div><span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="12" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M5 16.5v-2.5h14v2.5M12 11.5v5"/></svg></span><b>One supervisor, three workers</b><span>Inventory, procurement and logistics each get only the tools their job needs.</span></div>
+        <div><span class="ico g"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><b>A critic that is code</b><span>It re-reads the records itself. It does not take the team's word for a price.</span></div>
+        <div><span class="ico a"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><b>You approve</b><span>No agent can reserve or order. Only the executor can, after a person says yes.</span></div>
+      </div>
+      <div class="flow"><span>Supervisor</span><i>&rarr;</i><span>Inventory</span><span>Procurement</span><span>Logistics</span><i>&rarr;</i><span class="code">Critic (code)</span><i>&rarr;</i><span class="code">Approval</span><i>&rarr;</i><span class="code">Executor (code)</span></div>
+    </div>
+
+    <div id="loading" class="card pad hidden">
+      <div class="working"><span class="spin"></span><span>The team is working ... <span id="secs"></span></span></div>
+      <div class="sk" style="height:26px;width:55%"></div><div class="sk" style="height:120px;margin-top:14px"></div><div class="sk" style="height:90px;margin-top:14px"></div>
+    </div>
+
+    <div id="result" class="card hidden">
+      <div class="route"><div class="cities"><span id="r-from"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span id="r-to"></span></div><div id="r-meta" class="meta"></div></div>
+      <div id="status" class="status"></div>
+      <div id="legs" class="legs"></div>
+      <div id="grid2" class="grid2">
+        <div class="box"><span class="eyebrow">Cost summary</span><div id="prices"></div><div id="bar" class="bar"><i></i></div><div id="barnote" class="barnote"></div></div>
+        <div class="box"><span class="eyebrow">The critic: code, not a model</span><ul id="checks" class="checks"></ul></div>
+      </div>
+      <div class="said"><span class="eyebrow">The supervisor's answer</span><span id="answer"></span></div>
+      <div id="gate" class="gate hidden">
+        <h2>Approval gate</h2>
+        <p>No agent holds a tool that reserves or orders. Only the executor, which is plain code, can act, and only after a person says yes.</p>
+        <div class="btns"><button id="noapprove" class="btn" type="button">Try to act without approval</button><button id="approve" class="btn go" type="button">Approve</button></div>
+        <ul id="gatelog" class="log"></ul>
+      </div>
+      <p id="nobook" class="nobook hidden"></p>
+    </div>
+  </section>
+
+  <aside class="card">
+    <div class="side-head"><div><span class="eyebrow">Team activity</span><h2>Who did what</h2></div></div>
+    <p id="request" class="request hidden"></p>
+    <p id="idle" class="idle">Each agent's work appears here after you report a fault.</p>
+    <div id="agents"></div>
+    <div id="stats" class="stats hidden"></div>
+    <p id="sent" class="sent hidden"></p>
+  </aside>
+</main></div>
+
+<footer><div class="wrap"><span>KPDC is fictional. All stock, quotes, routes and prices are synthetic and nothing is really reserved or ordered.</span><span id="credit">Built in the Multi-Agent Orchestration class.</span></div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const lakh = n => "Rs " + Number(n).toLocaleString("en-IN", {maximumFractionDigits: 2}) + " lakh";
+let planId = null;
+const ICON = {
+  item: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="12" rx="2"/><path d="M8 8V4M12 8V4M16 8V4M9 13h6M9 16h6"/></svg>',
+  truck: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h11v9H2zM13 10h4l4 3v3h-8z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
+  good: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
+  warn: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.2"/></svg>' };
+const JOB = {supervisor: "Splits the work, combines the answers", inventory: "Looks in KPDC's own warehouses", procurement: "Asks the suppliers for quotes", logistics: "Prices and times each route"};
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function icon(name, cls) { const s = el("span", cls || "ico"); s.innerHTML = ICON[name]; return s; }      // ICON holds fixed markup written above, never text from the server
+function show(id, on) { $(id).classList.toggle("hidden", !on); }
+function headers() { const h = {"Content-Type": "application/json"}; if ($("code").value) h["X-Access-Code"] = $("code").value; return h; }
+async function call(path, body) {
+  const r = await fetch(path, {method: "POST", headers: headers(), body: JSON.stringify(body)});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : "The request was not accepted (" + r.status + "). Check the form values.");
+  return data;
+}
+
+async function start() {
+  const info = await (await fetch("/api/info")).json();
+  $("badge").lastElementChild.textContent = "Model: " + info.model;
+  if (info.real_model) $("badge").classList.add("real");
+  if (info.note) { $("note").textContent = info.note; show("note", true); }
+  if (info.needs_access_code) show("codebox", true);
+  for (const c of info.cities) $("substation").append(new Option(c, c));
+  for (const m of info.ratings) $("mva").append(new Option(m + " MVA", m));
+  $("substation").value = "Hosur"; $("mva").value = "16";
+}
+for (const chip of document.querySelectorAll(".chip")) chip.addEventListener("click", () => {
+  const [s, m, d, b] = chip.dataset.t.split(",");
+  $("substation").value = s; $("mva").value = m; $("days").value = d; $("budget").value = b;
+});
+
+function tl(key, node, cls) { const d = el("div", "tl" + (cls ? " " + cls : "")); d.append(el("span", "k", key), node); return d; }
+function short(v) { const s = typeof v === "string" ? v : JSON.stringify(v); return s.length > 260 ? s.slice(0, 260) + " ..." : s; }
+function agentCard(a) {
+  const down = !!a.error, box = el("div", "agent" + (a.name === "supervisor" ? " sup" : "") + (down ? " down" : "")), head = el("header"), t = el("div");
+  t.append(el("b", "", a.name), el("small", "", JOB[a.name] || ""));
+  const n = el("div", "n"); n.append(a.model_calls + " model call" + (a.model_calls === 1 ? "" : "s"), el("br"), a.tool_calls + " tool call" + (a.tool_calls === 1 ? "" : "s"));
+  head.append(el("span", "who", a.name[0].toUpperCase()), t, n); box.append(head);
+  if (down) box.append(el("div", "down-note", "No answer: " + a.error));
+  const d = el("details"); d.append(el("summary", "", "Allowed tools: " + a.tools));
+  for (const s of a.steps) { d.append(tl("act", el("code", "", s.tool + "(" + short(s.args) + ")"))); d.append(tl(s.ok ? "observe" : "error", el("code", "", short(s.result)), s.ok ? "" : "bad")); }
+  if (!a.steps.length) d.append(tl("act", el("span", "", "No tool call was made.")));
+  box.append(d); return box;
+}
+function leg(kind, title, sub, facts, sumLabel, sumValue) {
+  const box = el("div", "leg"), head = el("header"), t = el("div");
+  t.append(el("b", "", title), el("small", "", sub)); head.append(icon(kind, kind === "truck" ? "ico a" : "ico"), t); box.append(head);
+  const f = el("div", "facts"); for (const x of facts) if (x) f.append(el("span", "tag", x)); box.append(f);
+  const s = el("div", "sum"); s.append(el("span", "", sumLabel), el("b", "", sumValue)); box.append(s);
+  return box;
+}
+function pricerow(label, value, cls) { const d = el("div", "rowp" + (cls ? " " + cls : "")); d.append(el("span", "", label), el("span", "", value)); return d; }
+
+function render(p) {
+  const f = p.fault, pl = p.plan, has = pl.possible, stock = (pl.option_id || "").startsWith("S-");
+  $("r-from").textContent = has ? pl.origin : "No source"; $("r-to").textContent = f.substation;
+  $("r-meta").replaceChildren(el("span", "pill", f.mva + " MVA lost"), el("span", "pill", "Restore within " + f.days + " days"), el("span", "pill", "Budget " + lakh(f.budget)));
+  const st = $("status"), kind = p.bookable ? "good" : has ? "fail" : "warn";
+  st.className = "status " + kind; st.replaceChildren(icon(kind === "good" ? "good" : "warn", "sicon"));
+  const txt = el("div"); txt.append(el("b", "", p.bookable ? "A replacement within the deadline and the budget" : has ? "The critic rejected this plan" : "No plan"),
+                                     el("span", "", p.bookable ? "The critic found nothing wrong. Review it and approve." : has ? "It is shown for your information and cannot be approved." : "The team said so plainly, without inventing an option."));
+  st.append(txt);
+  show("legs", has); show("grid2", has);
+  if (has) {
+    $("legs").replaceChildren(
+      leg("item", pl.rating_mva + " MVA transformer", (stock ? "A spare from KPDC stock, " : "A new unit from a supplier, ") + pl.option_id, ["From " + pl.origin, stock ? "Reserve from stock" : "Purchase order"], "Item", lakh(pl.item_lakh)),
+      leg("truck", pl.origin + " to " + f.substation, "Heavy transport by road", ["Ready on site in " + pl.days + " days", "Deadline " + f.days + " days"], "Freight", lakh(pl.freight_lakh)));
+    $("prices").replaceChildren(pricerow("Item", lakh(pl.item_lakh)), pricerow("Freight", lakh(pl.freight_lakh)), pricerow("Total", lakh(pl.total_lakh), "total"));
+    const pct = Math.min(100, Math.round(100 * pl.total_lakh / f.budget)), over = pl.total_lakh > f.budget, gap = Math.abs(f.budget - pl.total_lakh);
+    $("bar").className = "bar" + (over ? " over" : ""); $("bar").firstElementChild.style.width = pct + "%";
+    $("barnote").textContent = lakh(gap) + (over ? " over" : " under") + " the budget of " + lakh(f.budget);
+    const rows = p.critic.length ? p.critic.map(x => [false, x]) : [[true, "The option id exists in the records"], [true, "Item and freight match the records, and the total adds up"], [true, "Inside the deadline and the budget"]];
+    $("checks").replaceChildren();
+    for (const [ok, text] of rows) { const li = el("li", ok ? "" : "no"); li.append(el("span", "dot", ok ? "\u2713" : "\u2717"), el("span", "", text)); $("checks").append(li); }
+  }
+  $("answer").textContent = pl.message || (has ? "" : "No message.");
+  show("gate", p.bookable); show("nobook", !p.bookable);
+  $("nobook").textContent = has ? "NOT APPROVABLE: the critic found a problem, so there is nothing to approve." : "No plan was made, so there is nothing to check or approve.";
+  show("result", true);
+}
+
+$("form").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const go = $("go"), t0 = Date.now();
+  go.disabled = true; go.textContent = "Working ...";
+  for (const id of ["agents", "gatelog", "stats"]) $(id).replaceChildren();
+  for (const id of ["error", "result", "empty", "request", "stats", "sent"]) show(id, false);
+  show("loading", true); show("idle", true); $("idle").textContent = "Working ..."; $("approve").textContent = "Approve";
+  const tick = setInterval(() => { $("secs").textContent = Math.round((Date.now() - t0) / 1000) + " s"; }, 500);
+  try {
+    const p = await call("/api/plan", {substation: $("substation").value, mva: +$("mva").value, days: +$("days").value, budget: +$("budget").value});
+    planId = p.plan_id;
+    show("loading", false); show("idle", false);
+    $("request").textContent = "Sent to the supervisor: \u201C" + p.request + "\u201D"; show("request", true);
+    const cards = p.agents.map(agentCard); $("agents").append(...cards);
+    for (const c of cards) { await new Promise(r => setTimeout(r, 300)); c.classList.add("show"); }
+    for (const [k, v] of [["agents", p.agents.length], ["model calls", p.model_calls], ["tool calls", p.tool_calls]]) {
+      const s = el("div", "stat"); s.append(el("b", "", String(v)), el("span", "", k)); $("stats").append(s);
+    }
+    show("stats", true);
+    $("sent").textContent = Number(p.chars).toLocaleString("en-IN") + " characters were sent to the model in total. A team costs more model calls than one agent: that is the price of the separation."; show("sent", true);
+    render(p);
+    if (window.innerWidth < 1060) $("result").scrollIntoView({block: "start"});
+  } catch (e) { show("loading", false); show("empty", true); $("idle").textContent = "Each agent's work appears here after you report a fault."; $("error").textContent = e.message; show("error", true); }
+  clearInterval(tick); $("secs").textContent = ""; go.disabled = false; go.textContent = "Find a replacement";
+});
+
+async function act(approve) {
+  try {
+    const b = await call("/api/approve", {plan_id: planId, approve});
+    let text, cls;
+    if (!b.done) { text = "Refused by the tool layer: " + b.message + ". Actions on record: " + b.actions_on_record + "."; cls = "no"; }
+    else if (b.duplicate_request) { text = "Same request again (same idempotency key): still " + b.kind + " " + b.reference + ". Actions on record: " + b.actions_on_record + ", not " + b.approved_clicks + "."; cls = ""; }
+    else { text = "Done by the executor: " + b.kind + " " + b.reference + ", " + lakh(b.value_lakh) + ". Actions on record: " + b.actions_on_record + "."; cls = "yes"; $("approve").textContent = "Click approve again (a double click)"; }
+    $("gatelog").append(el("li", cls, text));
+  } catch (e) { $("gatelog").append(el("li", "no", e.message)); }
+}
+$("approve").addEventListener("click", () => act(true));
+$("noapprove").addEventListener("click", () => act(false));
+start();
+</script>
+</body>
+</html>

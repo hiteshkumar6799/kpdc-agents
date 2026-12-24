@@ -1,0 +1,11 @@
+UPDATE for the folder kpdc-agents: lets the team run on an Anthropic key.
+
+1. Copy the files of this zip into your kpdc-agents folder and choose "Replace". Your .env and .venv are not touched.
+2. In the terminal, with (.venv) active:      pip install "langchain-anthropic>=1.2,<2"
+3. Open your .env and make sure it has these three lines:
+       AGENT_PROVIDER=anthropic
+       ANTHROPIC_API_KEY=the key your trainer gave you
+       ANTHROPIC_MODEL=claude-haiku-5-5
+4. Run:      python check_setup.py        It must end with READY.
+
+The key is a password: it stays in .env only. Never in code, GitHub, a chat or a screenshot.
